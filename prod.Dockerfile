@@ -3,11 +3,11 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-# One-shot image syncing the DB schema, run by the `migrate` service before the app starts
+# One-shot image applying the pending DB migrations, run by the `migrate` service before the app starts
 FROM deps AS migrator
 COPY drizzle.config.ts ./
-COPY src/lib/server/db/schema.ts src/lib/server/db/
-CMD [ "npx", "drizzle-kit", "push", "--force" ]
+COPY drizzle/ drizzle/
+CMD [ "npx", "drizzle-kit", "migrate" ]
 
 FROM deps AS builder
 COPY . .

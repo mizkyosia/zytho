@@ -16,7 +16,7 @@ export function testDatabaseUrl() {
   return url.toString();
 }
 
-/** Creates the test database if needed and pushes the schema to it */
+/** Creates the test database if needed and applies the migrations to it */
 export async function prepareTestDb() {
   const url = testDatabaseUrl();
   const dbName = new URL(url).pathname.slice(1);
@@ -29,7 +29,7 @@ export async function prepareTestDb() {
   if (exists.length === 0) await admin.unsafe(`create database "${dbName}"`);
   await admin.end();
 
-  execFileSync("npx", ["drizzle-kit", "push", "--force"], {
+  execFileSync("npx", ["drizzle-kit", "migrate"], {
     env: { ...process.env, DATABASE_URL: url },
     stdio: "pipe",
   });

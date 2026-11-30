@@ -62,9 +62,19 @@ Liste soirées :
 
 Pour les fûts, à voir
 
+## Migrations
+
+Les migrations sont versionnées dans `drizzle/` et appliquées automatiquement au déploiement, par le service `migrate`, avant le démarrage de l'app. Après toute modification de `src/lib/server/db/schema.ts` :
+
+1. `npm run db:generate -- --name <nom>` : génère la migration (c'est ici que drizzle pose ses questions, par exemple pour les renommages)
+2. Relire le SQL généré, puis `npm run db:migrate` pour l'appliquer en local
+3. Commit le dossier généré avec le changement de schéma
+
+Ne pas modifier une migration déjà déployée, et ne pas utiliser `drizzle-kit push`.
+
 ## Tests
 
-Les tests utilisent une base dédiée sur le même serveur que `DATABASE_URL`, suffixée par `_test` (ou `TEST_DATABASE_URL` si défini). Elle est créée et son schéma est poussé automatiquement, puis vidée avant chaque test.
+Les tests utilisent une base dédiée sur le même serveur que `DATABASE_URL`, suffixée par `_test` (ou `TEST_DATABASE_URL` si défini). Elle est créée et les migrations y sont appliquées automatiquement, puis vidée avant chaque test.
 
 - `npm test` : tests unitaires et requêtes de statistiques (vitest)
 - `npm run test:e2e` : tests end-to-end dans un navigateur (Playwright, nécessite `npx playwright install chromium` une première fois). Ils lancent leur propre serveur de dev sur le port 5198, dans `.svelte-kit-e2e`, pour ne pas interférer avec un `npm run dev` en cours
