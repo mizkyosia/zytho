@@ -97,7 +97,10 @@ export async function deliverySummaries(db: DB, where?: SQL) {
   }));
 }
 
-/** Every zytho with the beers taken out, brought back and sold */
+/**
+ * Every zytho with the beers taken out, brought back and sold,
+ * and the total cost of the sold beers (sold count * buying price)
+ */
 export async function zythoSummaries(db: DB, where?: SQL) {
   const rows = await db
     .select({
@@ -108,14 +111,22 @@ export async function zythoSummaries(db: DB, where?: SQL) {
         sql<number>`coalesce(sum(${zythoLine.countBefore}), 0)`.mapWith(Number),
       countAfter:
         sql<number>`coalesce(sum(${zythoLine.countAfter}), 0)`.mapWith(Number),
+      cost: sql<number>`coalesce(sum((${zythoLine.countBefore} - ${zythoLine.countAfter}) * coalesce(${beer.buyingPrice}, 0)), 0)::float8`.mapWith(
+        Number,
+      ),
     })
     .from(zytho)
     .leftJoin(zythoLine, eq(zythoLine.zythoId, zytho.id))
+    .leftJoin(beer, eq(beer.id, zythoLine.beerId))
     .where(where)
     .groupBy(zytho.id)
     .orderBy(desc(zytho.date), desc(zytho.id));
 
-  return rows.map((r) => ({ ...r, sold: r.countBefore - r.countAfter }));
+  return rows.map((r) => ({
+    ...r,
+    sold: r.countBefore - r.countAfter,
+    cost: Math.round(r.cost * 100) / 100,
+  }));
 }
 
 /** Zythos of a given year, and the total of beers sold during them */

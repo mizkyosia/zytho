@@ -19,7 +19,7 @@
     } from "../remote/zytho.remote.js";
     import DatePicker from "#lib/components/ui/date-picker.svelte";
     import BarChart from "#lib/components/charts/bar-chart.svelte";
-    import { zythoName } from "#lib/format.js";
+    import { formatPrice, zythoName } from "#lib/format.js";
     import { parseDate } from "@internationalized/date";
     import * as ContextMenu from "#lib/components/ui/context-menu/index.js";
     import SimpleDropdown from "#lib/components/ui/simple-dropdown.svelte";
@@ -77,6 +77,15 @@
                     text: "Bières vendues",
                     onclick: column.getToggleSortingHandler(),
                 }),
+        }),
+        columnHelper.accessor("cost", {
+            meta: { label: "Coût total" },
+            header: ({ column }) =>
+                renderComponent(DataTableSortButton, {
+                    text: "Coût total",
+                    onclick: column.getToggleSortingHandler(),
+                }),
+            cell: ({ row }) => formatPrice(row.original.cost),
         }),
         columnHelper.display({
             id: "actions",
@@ -194,7 +203,7 @@
         processing = true;
         let row = await addZytho({});
         zythos = [
-            { ...row, countBefore: 0, countAfter: 0, sold: 0 },
+            { ...row, countBefore: 0, countAfter: 0, sold: 0, cost: 0 },
             ...zythos,
         ];
         processing = false;

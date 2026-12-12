@@ -25,8 +25,10 @@ export const load = async ({ params }) => {
   });
 
   const options = (
-    await db.select({ value: beer.id, name: beer.name }).from(beer)
-  ).map((o) => ({ value: o.value, name: o.name || "Sans nom" }));
+    await db
+      .select({ value: beer.id, name: beer.name, price: beer.buyingPrice })
+      .from(beer)
+  ).map((o) => ({ ...o, name: o.name || "Sans nom" }));
 
   return { zytho, zythos, options };
 };

@@ -5,7 +5,7 @@
     import { Input } from "#lib/components/ui/input/index.js";
     import BarChart from "#lib/components/charts/bar-chart.svelte";
     import { parseDate } from "@internationalized/date";
-    import { formatDate, zythoName } from "#lib/format.js";
+    import { formatDate, formatPrice, zythoName } from "#lib/format.js";
     import { sold } from "#lib/stats.js";
     import {
         createColumnHelper,
@@ -98,6 +98,15 @@
                 }),
             cell: ({ row }) => sold(row.original),
         }),
+        columnHelper.accessor((row) => lineCost(row), {
+            id: "cost",
+            header: ({ column }) =>
+                renderComponent(DataTable.SortButton, {
+                    text: "Coût",
+                    onclick: column.getToggleSortingHandler(),
+                }),
+            cell: ({ row }) => formatPrice(lineCost(row.original)),
+        }),
         columnHelper.display({
             id: "actions",
             header: "Actions",
@@ -116,6 +125,12 @@
     let date = $state(data.zytho.date);
 
     const beerById = $derived(new Map(data.options.map((o) => [o.value, o])));
+
+    /** Cost of the beers sold on a line: sold count * buying price */
+    function lineCost(l: ZythoLine) {
+        const price = (l.beerId && beerById.get(l.beerId)?.price) || 0;
+        return Math.round(sold(l) * price * 100) / 100;
+    }
     const perBeer = $derived(
         zythoLines.map((l) => ({
             name:
@@ -129,8 +144,9 @@
             (a, l) => ({
                 before: a.before + l.countBefore,
                 after: a.after + l.countAfter,
+                cost: a.cost + lineCost(l),
             }),
-            { before: 0, after: 0 },
+            { before: 0, after: 0, cost: 0 },
         ),
     );
     const title = $derived(zythoName({ name, date }));
@@ -214,6 +230,7 @@
     <h3>{totals.before} sorties</h3>
     <h3>{totals.after} rentrées</h3>
     <h3>{totals.before - totals.after} vendues</h3>
+    <h3>Coût total : {formatPrice(totals.cost)}</h3>
 </div>
 
 <h2 class="font-bold m-2 mt-8">Ventes par bière :</h2>
