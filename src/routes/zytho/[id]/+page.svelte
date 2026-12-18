@@ -255,6 +255,7 @@
 <h2 class="font-bold m-2 mt-8">Bières :</h2>
 <DataTable.Table
     data={zythoLines}
+    rowHref={(i) => (zythoLines[i]?.beerId != null ? `/beer/${zythoLines[i].beerId}` : undefined)}
     columns={beforeColumns}
     {processing}
     onAddingRowClick={async () => {

@@ -148,6 +148,7 @@
 
 <DataTable.Table
     data={beers}
+    rowHref={(i) => (beers[i] ? `/beer/${beers[i].id}` : undefined)}
     {columns}
     {processing}
     filterColumn="name"

@@ -315,6 +315,7 @@
 <h2 class="font-bold m-2 mt-8">Historique des Zythos :</h2>
 <DataTable.Table
     data={zythos}
+    rowHref={(i) => (zythos[i]?.zythoId != null ? `/zytho/${zythos[i].zythoId}` : undefined)}
     columns={preparationColumns}
     menu={zythoMenu}
     enableColumnSelection
@@ -341,6 +342,7 @@
 <h2 class="font-bold m-2 mt-8">Historique des livraisons :</h2>
 <DataTable.Table
     data={deliveries}
+    rowHref={(i) => (deliveries[i]?.deliveryId != null ? `/delivery/${deliveries[i].deliveryId}` : undefined)}
     columns={deliveryColumns}
     menu={deliveryMenu}
     processing={deliveriesProcessing}

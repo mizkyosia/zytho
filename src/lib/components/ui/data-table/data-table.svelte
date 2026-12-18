@@ -17,6 +17,7 @@
     import * as DropdownMenu from "../dropdown-menu/index.js";
     import { cn } from "cn";
     import type { Snippet } from "svelte";
+    import { goto } from "$app/navigation";
 
     type DataTableProps<TData extends RowData> = {
         columns: ColumnDef<DataTableFeatures, TData>[];
@@ -27,6 +28,8 @@
         enableColumnSelection?: boolean;
         resultsPerPage?: number;
         menu?: Snippet<[number]>;
+        /** Lien vers la page de détails d'une ligne, ouvert par double-clic sur une zone vide de celle-ci */
+        rowHref?: (index: number) => string | undefined | null;
     };
 
     let {
@@ -38,7 +41,24 @@
         filterColumn,
         resultsPerPage = 10000,
         menu,
+        rowHref,
     }: DataTableProps<TData> = $props();
+
+    const INTERACTIVE_SELECTOR =
+        "a, button, input, select, textarea, label, [contenteditable], [role='button'], [role='combobox'], [role='checkbox'], [role='switch'], [role='menuitem'], [tabindex]:not([tabindex='-1'])";
+
+    function onRowDoubleClick(e: MouseEvent, index: number) {
+        const href = rowHref?.(index);
+        if (!href) return;
+        const target = e.target as Element | null;
+        const row = e.currentTarget as Element;
+        const interactive = target?.closest(INTERACTIVE_SELECTOR);
+        // Ignore les double-clics sur des éléments interactifs (champs, boutons...)
+        if (interactive && interactive !== row && row.contains(interactive))
+            return;
+        window.getSelection()?.removeAllRanges();
+        goto(href);
+    }
 
     const table = createTable({
         features,
@@ -125,6 +145,8 @@
                                         data-state={row.getIsSelected() &&
                                             "selected"}
                                         {...props}
+                                        ondblclick={(e: MouseEvent) =>
+                                            onRowDoubleClick(e, row.index)}
                                     >
                                         {#each row.getVisibleCells() as cell (cell.id)}
                                             <Table.Cell>

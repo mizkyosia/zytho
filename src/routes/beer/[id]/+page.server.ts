@@ -58,13 +58,13 @@ export const load = async ({ params }) => {
     date: d.date,
   }));
 
-  const zythos = (
-    await db.select().from(zytho).orderBy(desc(zytho.date))
-  ).map((z) => ({
-    value: z.id,
-    name: zythoName(z),
-    zytho: z,
-  }));
+  const zythos = (await db.select().from(zytho).orderBy(desc(zytho.date))).map(
+    (z) => ({
+      value: z.id,
+      name: zythoName(z),
+      zytho: z,
+    }),
+  );
 
   return { beer, stock, beers, deliveries, zythos };
 };

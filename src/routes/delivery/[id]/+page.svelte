@@ -356,6 +356,7 @@
 
 <DataTable.Table
     data={lines}
+    rowHref={(i) => (lines[i]?.beerId != null ? `/beer/${lines[i].beerId}` : undefined)}
     columns={deliveryColumns}
     {processing}
     onAddingRowClick={async () => {

@@ -148,6 +148,7 @@
 
 <DataTable.Table
     data={deliveries}
+    rowHref={(i) => (deliveries[i] ? `/delivery/${deliveries[i].id}` : undefined)}
     {columns}
     {processing}
     enableColumnSelection
