@@ -1,0 +1,1 @@
+ALTER TABLE "ZythoLine" ALTER COLUMN "countAfter" DROP NOT NULL;

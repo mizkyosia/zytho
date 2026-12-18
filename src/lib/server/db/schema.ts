@@ -51,7 +51,9 @@ export const zythoLine = pgTable("ZythoLine", {
     onUpdate: "cascade",
   }),
   countBefore: integer("countBefore").notNull(),
-  countAfter: integer("countAfter").notNull(),
+  // null while the beers brought back have not been counted yet:
+  // the line is then ignored in stocks and stats
+  countAfter: integer("countAfter"),
 });
 
 export const barrelStatus = pgEnum("BarrelStatus", [

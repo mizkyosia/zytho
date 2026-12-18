@@ -29,9 +29,19 @@ export function barrelExpiry(opened: string | null): string | null {
   return opened ? addDays(opened, BARREL_LIFETIME_DAYS) : null;
 }
 
-/** Beers actually sold during a zytho: taken out minus brought back */
-export function sold(line: { countBefore: number; countAfter: number }) {
-  return line.countBefore - line.countAfter;
+/** Whether the beers brought back after a zytho have been counted */
+export function isCounted<T extends { countAfter: number | null }>(
+  line: T,
+): line is T & { countAfter: number } {
+  return line.countAfter !== null;
+}
+
+/**
+ * Beers actually sold during a zytho: taken out minus brought back.
+ * A line not counted yet is ignored (0)
+ */
+export function sold(line: { countBefore: number; countAfter: number | null }) {
+  return isCounted(line) ? line.countBefore - line.countAfter : 0;
 }
 
 export const barrelStatusLabels = {

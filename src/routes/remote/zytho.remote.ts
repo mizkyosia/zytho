@@ -10,7 +10,8 @@ const zythoLineSchema = v.object({
   beerId: v.optional(v.number()),
   zythoId: v.optional(v.number()),
   countBefore: v.optional(v.number()),
-  countAfter: v.optional(v.number()),
+  // null: the beers brought back have not been counted yet
+  countAfter: v.optional(v.nullable(v.number())),
 });
 
 const zythoSchema = v.object({
@@ -85,13 +86,14 @@ export const addZythoLine = command(
     beerId: v.optional(v.number()),
     zythoId: v.optional(v.number()),
     countBefore: v.optional(v.number()),
-    countAfter: v.optional(v.number()),
+    countAfter: v.optional(v.nullable(v.number())),
   }),
   async (row) => {
     requireAuth();
     const res = await db
       .insert(zythoLine)
-      .values({ countBefore: 0, countAfter: 0, ...row })
+      // countAfter stays null until the beers brought back are counted
+      .values({ countBefore: 0, countAfter: null, ...row })
       .returning();
 
     return res[0];

@@ -5,6 +5,7 @@
     import { Input } from "#lib/components/ui/input/index.js";
     import { type ErrorContext, setField } from "#lib/client.svelte.js";
     import { getContext } from "svelte";
+    import { cn } from "#lib/utils.js";
 
     interface Props {
         row: T;
@@ -15,16 +16,22 @@
         step?: number;
         class?: string;
         placeholder?: string;
+        /** An empty cell saves null instead of being rejected */
+        nullable?: boolean;
+        /** Extra classes applied while the value is null */
+        nullClass?: string;
     }
 
     const {
         row,
         column,
         save,
-        type = typeof row[column] === "number" ? "number" : "text",
+        nullable = false,
+        type = typeof row[column] === "number" || nullable ? "number" : "text",
         step = 0.01,
         class: cssClass = type === "number" ? "w-24" : "",
         placeholder,
+        nullClass = "",
     }: Props = $props();
 
     const errorCtx = getContext<ErrorContext>("error-context");
@@ -34,20 +41,21 @@
     {type}
     {step}
     {placeholder}
-    value={row[column] as string | number}
-    class={cssClass}
+    value={(row[column] ?? "") as string | number}
+    class={cn(cssClass, row[column] == null && nullClass)}
     onchange={(e) => {
         const oldValue = row[column];
-        const value = (
+        let value = (
             type === "number"
                 ? e.currentTarget.valueAsNumber
                 : e.currentTarget.value
-        ) as T[K];
-        if (type === "number" && Number.isNaN(value)) {
-            e.currentTarget.value = String(oldValue);
+        ) as T[K] | null;
+        if (nullable && e.currentTarget.value === "") value = null;
+        else if (type === "number" && Number.isNaN(value)) {
+            e.currentTarget.value = String(oldValue ?? "");
             return;
         }
-        setField(row, column, value);
+        setField(row, column, value as T[K]);
         save({ id: row.id, [column]: value } as { id: number } & Partial<T>).catch(
             () => {
                 // Rollback

@@ -6,7 +6,7 @@
     import BarChart from "#lib/components/charts/bar-chart.svelte";
     import { parseDate } from "@internationalized/date";
     import { formatDate, formatPrice, zythoName } from "#lib/format.js";
-    import { sold } from "#lib/stats.js";
+    import { isCounted, sold } from "#lib/stats.js";
     import {
         createColumnHelper,
         renderComponent,
@@ -86,6 +86,9 @@
                     row: row.original,
                     column: "countAfter",
                     step: 1,
+                    nullable: true,
+                    placeholder: "Non compté",
+                    nullClass: "border-dashed",
                     save: editZythoLine,
                 }),
         }),
@@ -96,7 +99,8 @@
                     text: "Bières vendues",
                     onclick: column.getToggleSortingHandler(),
                 }),
-            cell: ({ row }) => sold(row.original),
+            cell: ({ row }) =>
+                isCounted(row.original) ? sold(row.original) : "—",
         }),
         columnHelper.accessor((row) => lineCost(row), {
             id: "cost",
@@ -105,7 +109,10 @@
                     text: "Coût",
                     onclick: column.getToggleSortingHandler(),
                 }),
-            cell: ({ row }) => formatPrice(lineCost(row.original)),
+            cell: ({ row }) =>
+                isCounted(row.original)
+                    ? formatPrice(lineCost(row.original))
+                    : "—",
         }),
         columnHelper.display({
             id: "actions",
@@ -131,8 +138,11 @@
         const price = (l.beerId && beerById.get(l.beerId)?.price) || 0;
         return Math.round(sold(l) * price * 100) / 100;
     }
+    // Lines not counted yet are ignored in the stats
+    const countedLines = $derived(zythoLines.filter(isCounted));
+    const uncounted = $derived(zythoLines.length - countedLines.length);
     const perBeer = $derived(
-        zythoLines.map((l) => ({
+        countedLines.map((l) => ({
             name:
                 (l.beerId && beerById.get(l.beerId)?.name) || "Non renseignée",
             sold: sold(l),
@@ -140,7 +150,7 @@
         })),
     );
     const totals = $derived(
-        zythoLines.reduce(
+        countedLines.reduce(
             (a, l) => ({
                 before: a.before + l.countBefore,
                 after: a.after + l.countAfter,
@@ -231,6 +241,12 @@
     <h3>{totals.after} rentrées</h3>
     <h3>{totals.before - totals.after} vendues</h3>
     <h3>Coût total : {formatPrice(totals.cost)}</h3>
+    {#if uncounted > 0}
+        <h3 class="text-amber-600 dark:text-amber-400">
+            {uncounted}
+            {uncounted > 1 ? "lignes non comptées" : "ligne non comptée"} (ignorées)
+        </h3>
+    {/if}
 </div>
 
 <h2 class="font-bold m-2 mt-8">Ventes par bière :</h2>

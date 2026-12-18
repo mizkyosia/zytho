@@ -12,7 +12,7 @@
     import EditableCell from "#lib/components/ui/editable-cell.svelte";
     import LineChart from "#lib/components/charts/line-chart.svelte";
     import { formatDate, formatPrice, zythoName } from "#lib/format.js";
-    import { sold } from "#lib/stats.js";
+    import { isCounted, sold } from "#lib/stats.js";
 
     import { type ErrorContext } from "#lib/client.svelte.js";
     import { getContext } from "svelte";
@@ -172,6 +172,9 @@
                     row: row.original,
                     column: "countAfter",
                     step: 1,
+                    nullable: true,
+                    placeholder: "Non compté",
+                    nullClass: "border-dashed",
                     save: editZythoLine,
                 }),
         }),
@@ -183,7 +186,8 @@
                     text: "Bières vendues",
                     onclick: column.getToggleSortingHandler(),
                 }),
-            cell: ({ row }) => sold(row.original),
+            cell: ({ row }) =>
+                isCounted(row.original) ? sold(row.original) : "—",
         }),
         preparationColumnHelper.display({
             id: "actions",
@@ -205,9 +209,10 @@
     let deliveriesProcessing = $state(false);
 
     // Theoretical sales along the zythos, in chronological order
+    // (lines not counted yet are ignored)
     const history = $derived(
         zythos
-            .filter((z) => z.zytho)
+            .filter((z) => z.zytho && isCounted(z))
             .toSorted((a, b) => a.zytho!.date.localeCompare(b.zytho!.date)),
     );
 

@@ -69,6 +69,10 @@
                     text: "Bières rentrées",
                     onclick: column.getToggleSortingHandler(),
                 }),
+            cell: ({ row }) =>
+                row.original.uncounted > 0
+                    ? `${row.original.countAfter} (${row.original.uncounted} non compté${row.original.uncounted > 1 ? "s" : ""})`
+                    : row.original.countAfter,
         }),
         columnHelper.accessor("sold", {
             meta: { label: "Bières vendues" },
@@ -204,7 +208,14 @@
         processing = true;
         let row = await addZytho({});
         zythos = [
-            { ...row, countBefore: 0, countAfter: 0, sold: 0, cost: 0 },
+            {
+                ...row,
+                countBefore: 0,
+                countAfter: 0,
+                sold: 0,
+                cost: 0,
+                uncounted: 0,
+            },
             ...zythos,
         ];
         processing = false;

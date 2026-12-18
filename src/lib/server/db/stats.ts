@@ -3,9 +3,13 @@ import type { DB } from "./client";
 import { barrel, beer, delivery, deliveryLine, zytho, zythoLine } from "./schema";
 import { BARREL_LIFETIME_DAYS } from "#lib/stats.js";
 
+/** Only the zytho lines whose beers brought back have been counted */
+const counted = sql`${zythoLine.countAfter} is not null`;
+
 /**
  * Every beer type with its theoretical stock :
  * delivered beers minus beers sold during zythos
+ * (lines not counted yet are ignored)
  */
 export async function beerStocks(db: DB, where?: SQL) {
   const delivered = db
@@ -28,6 +32,7 @@ export async function beerStocks(db: DB, where?: SQL) {
         ),
     })
     .from(zythoLine)
+    .where(counted)
     .groupBy(zythoLine.beerId)
     .as("sold");
 
@@ -99,7 +104,8 @@ export async function deliverySummaries(db: DB, where?: SQL) {
 
 /**
  * Every zytho with the beers taken out, brought back and sold,
- * and the total cost of the sold beers (sold count * buying price)
+ * and the total cost of the sold beers (sold count * buying price).
+ * Lines not counted yet are ignored in these totals, `uncounted` gives their number
  */
 export async function zythoSummaries(db: DB, where?: SQL) {
   const rows = await db
@@ -108,12 +114,18 @@ export async function zythoSummaries(db: DB, where?: SQL) {
       name: zytho.name,
       date: zytho.date,
       countBefore:
-        sql<number>`coalesce(sum(${zythoLine.countBefore}), 0)`.mapWith(Number),
+        sql<number>`coalesce(sum(${zythoLine.countBefore}) filter (where ${counted}), 0)`.mapWith(
+          Number,
+        ),
       countAfter:
         sql<number>`coalesce(sum(${zythoLine.countAfter}), 0)`.mapWith(Number),
       cost: sql<number>`coalesce(sum((${zythoLine.countBefore} - ${zythoLine.countAfter}) * coalesce(${beer.buyingPrice}, 0)), 0)::float8`.mapWith(
         Number,
       ),
+      uncounted:
+        sql<number>`count(${zythoLine.id}) filter (where not ${counted})`.mapWith(
+          Number,
+        ),
     })
     .from(zytho)
     .leftJoin(zythoLine, eq(zythoLine.zythoId, zytho.id))
